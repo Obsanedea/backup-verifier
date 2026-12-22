@@ -33,13 +33,21 @@ def summarize(report):
             f"Matched: {matched}\nMissing: {counts['missing']}\nExtra: {counts['extra']}\n"
             f"Changed: {counts['changed']}\nNot a restore test or independent verification."), int(bool(differences))
 
+def reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON key")
+        result[key] = value
+    return result
+
 def main():
     if len(sys.argv) != 2:
         print("Usage: python summarize.py report.json", file=sys.stderr)
         return 2
     try:
         with open(sys.argv[1], encoding="utf-8-sig") as handle:
-            message, code = summarize(json.load(handle))
+            message, code = summarize(json.load(handle, object_pairs_hook=reject_duplicate_keys))
     except (OSError, ValueError, UnicodeError):
         print("Invalid or unreadable report", file=sys.stderr)
         return 2
